@@ -1,0 +1,75 @@
+/**
+ * Shared domain types. These mirror the contract expected from the
+ * customer's own backend API (which in turn talks to Shopify).
+ */
+
+export type OrderFormProduct = {
+  productId: string;
+  variantId?: string;
+  sku: string;
+  name: string;
+  description?: string;
+  price: number;
+};
+
+export type OrderFormConfig = {
+  id: string;
+  name: string;
+  slug: string;
+  active: boolean;
+  currency?: string;
+  products: OrderFormProduct[];
+};
+
+export type OrderItem = {
+  productId: string;
+  variantId?: string;
+  sku: string;
+  productName: string;
+  description?: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+};
+
+export type OrderPayload = {
+  orderDate: string;
+  formId: string;
+  pharmacistFullName: string;
+  pharmacyName: string;
+  aphraNumber: string;
+  abn: string;
+  deliveryAddress: string;
+  email: string;
+  items: OrderItem[];
+  subtotal: number;
+  total: number;
+  currency: string;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+};
+
+export type PaymentMethod = "eway" | "paypal";
+
+export type PaymentStatus =
+  | "pending"
+  | "processing"
+  | "successful"
+  | "failed"
+  | "cancelled"
+  | "expired";
+
+/** Public-safe view of a form config (no internal SKUs leaked to the browser). */
+export type PublicOrderForm = {
+  id: string;
+  name: string;
+  slug: string;
+  currency: string;
+  products: Array<{
+    productId: string;
+    variantId?: string;
+    name: string;
+    description?: string;
+    price: number;
+  }>;
+};
