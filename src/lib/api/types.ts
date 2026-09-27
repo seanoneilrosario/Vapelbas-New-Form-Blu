@@ -10,6 +10,12 @@ export type OrderFormProduct = {
   name: string;
   description?: string;
   price: number;
+  nicotineStrength?: string | null;
+  schedule?: "S3" | "S4" | null;
+  barcode?: string;
+  rrpIncGst?: number;
+  imageUrl?: string;
+  costPriceExGst?: number;
 };
 
 export type OrderFormConfig = {
@@ -65,11 +71,5 @@ export type PublicOrderForm = {
   name: string;
   slug: string;
   currency: string;
-  products: Array<{
-    productId: string;
-    variantId?: string;
-    name: string;
-    description?: string;
-    price: number;
-  }>;
+  products: Array<Omit<OrderFormProduct, "sku">>;
 };

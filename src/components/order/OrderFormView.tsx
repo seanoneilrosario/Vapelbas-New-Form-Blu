@@ -472,8 +472,48 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-xl">Products</h2>
             <span className="text-xs text-muted-foreground">
-              Pricing shown is set for {form.name}
+              Pricing shown is set for Vapelabs
             </span>
+          </div>
+
+          <div className="mb-6 rounded-lg border bg-muted/30 p-4 mt-4">
+            <h3 className="text-sm font-semibold">
+              Product Schedule Information
+            </h3>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-md border bg-background p-3">
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold">
+                    S3
+                  </span>
+                  <span className="text-sm font-medium">
+                    Pharmacist Only Medicine
+                  </span>
+                </div>
+
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  Medicines classified as Schedule 3 can be supplied by a pharmacist
+                  without a prescription, subject to applicable requirements.
+                </p>
+              </div>
+
+              <div className="rounded-md border bg-background p-3">
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold">
+                    S4
+                  </span>
+                  <span className="text-sm font-medium">
+                    Prescription Only Medicine
+                  </span>
+                </div>
+
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                  Medicines classified as Schedule 4 are prescription-only medicines
+                  and require an appropriate prescription for supply.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="mt-5 space-y-4">

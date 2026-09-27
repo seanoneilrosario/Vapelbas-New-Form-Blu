@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { round2, todayISO, DEFAULT_CURRENCY } from "./config";
-import type { OrderItem, OrderPayload, PublicOrderForm } from "./api/types";
+import type { OrderFormProduct, OrderItem, OrderPayload, PublicOrderForm } from "./api/types";
 import { orderSubmissionSchema, paymentMethodSchema } from "./validation/order";
 
 /**
@@ -20,19 +20,14 @@ function toPublicForm(form: {
   name: string;
   slug: string;
   currency?: string;
-  products: Array<{
-    productId: string;
-    variantId?: string;
-    name: string;
-    description?: string;
-    price: number;
-  }>;
+  products: OrderFormProduct[];
 }): PublicOrderForm {
   return {
     id: form.id,
     name: form.name,
     slug: form.slug,
     currency: form.currency ?? DEFAULT_CURRENCY,
+
     // SKU intentionally omitted: internal only, added back server-side.
     products: form.products.map((p) => ({
       productId: p.productId,
@@ -40,6 +35,30 @@ function toPublicForm(form: {
       name: p.name,
       ...(p.description ? { description: p.description } : {}),
       price: p.price,
+
+      ...(p.nicotineStrength != null
+        ? { nicotineStrength: p.nicotineStrength }
+        : {}),
+
+      ...(p.schedule != null
+        ? { schedule: p.schedule }
+        : {}),
+
+      ...(p.barcode
+        ? { barcode: p.barcode }
+        : {}),
+
+      ...(p.rrpIncGst != null
+        ? { rrpIncGst: p.rrpIncGst }
+        : {}),
+
+      ...(p.imageUrl
+        ? { imageUrl: p.imageUrl }
+        : {}),
+
+      ...(p.costPriceExGst != null
+        ? { costPriceExGst: p.costPriceExGst }
+        : {}),
     })),
   };
 }
