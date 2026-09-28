@@ -19,8 +19,8 @@ export const Route = createFileRoute("/")({
 
   head: ({ loaderData }) => {
     const name = loaderData?.form.name ?? "Order form";
-    const title = `${name} — Pharmacy Order Form`;
-    const description = `Place a wholesale pharmacy order on the ${name} order form. Account pricing applied automatically, secure card or PayPal checkout.`;
+    const title = `Vapelabs — Pharmacy Order Form`;
+    const description = `Place a wholesale pharmacy order on the Vapelabs pharmacy order form.`;
 
     return {
       meta: [
@@ -30,6 +30,13 @@ export const Route = createFileRoute("/")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        {
+          rel: "icon",
+          href: "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/icon_coloured.jpg?v=1701559443",
+          type: "image/x-icon",
+        },
       ],
     };
   },
