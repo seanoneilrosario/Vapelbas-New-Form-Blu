@@ -16,6 +16,7 @@ export type OrderFormProduct = {
   rrpIncGst?: number;
   imageUrl?: string;
   costPriceExGst?: number;
+  consumerUnitsPerUom: number;
 };
 
 export type OrderFormConfig = {
@@ -41,18 +42,23 @@ export type OrderItem = {
 export type OrderPayload = {
   orderDate: string;
   formId: string;
+
   pharmacistFullName: string;
   pharmacyName: string;
   aphraNumber: string;
   abn: string;
   deliveryAddress: string;
   email: string;
+
   items: OrderItem[];
+
   subtotal: number;
   total: number;
   currency: string;
-  paymentMethod: PaymentMethod;
+
   idempotencyKey: string;
+
+  gst: number;
 };
 
 export type PaymentMethod = "eway" | "paypal";

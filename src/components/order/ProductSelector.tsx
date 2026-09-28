@@ -1,185 +1,199 @@
-import { useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/config";
 import type { PublicOrderForm } from "@/lib/api/types";
 
 type Product = PublicOrderForm["products"][number];
 
+export type SelectedProduct = {
+  product: Product;
+  quantity: number;
+};
+
 export function ProductSelector({
   products,
-  value,
+  selectedProducts,
   currency,
-  disabledIds,
-  onSelect,
+  onToggle,
+  onQuantityChange,
 }: {
   products: Product[];
-  value: Product | null;
+  selectedProducts: SelectedProduct[];
   currency: string;
-  disabledIds: string[];
-  onSelect: (product: Product) => void;
+  onToggle: (product: Product) => void;
+  onQuantityChange: (product: Product, quantity: number) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const getSelectedProduct = (product: Product) => {
+    return selectedProducts.find(
+      (item) =>
+        item.product.productId === product.productId &&
+        item.product.variantId === product.variantId,
+    );
+  };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="h-auto min-h-11 w-full justify-between py-2 font-normal"
-        >
-          {value ? (
-            <span className="flex min-w-0 items-center gap-3 text-left">
-              {value.imageUrl ? (
-                <img
-                  src={value.imageUrl}
-                  alt=""
-                  className="size-9 shrink-0 rounded border object-contain"
-                />
-              ) : (
-                <span className="size-9 shrink-0 rounded border bg-muted" />
-              )}
+    <div className="space-y-3">
+      {products.map((product) => {
+        const selected = getSelectedProduct(product);
+        const quantity = selected?.quantity ?? 1;
 
-              <span className="min-w-0">
-                <span className="block truncate font-medium">
-                  {value.name}
-                </span>
+        const lineTotal = product.price * quantity;
 
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {value.nicotineStrength && (
-                    <span>{value.nicotineStrength}</span>
-                  )}
+        const consumerUnits =
+          product.consumerUnitsPerUom * quantity;
 
-                  {value.schedule && (
-                    <>
-                      <span>•</span>
-                      <span>{value.schedule}</span>
-                    </>
-                  )}
-                </span>
-              </span>
-            </span>
-          ) : (
-            <span className="text-muted-foreground">
-              Search and select a product
-            </span>
-          )}
+        return (
+          <div
+            key={`${product.productId}-${product.variantId ?? ""}`}
+            className={cn(
+              "rounded-lg border p-4 transition-colors",
+              selected
+                ? "border-primary bg-primary/5"
+                : "bg-card hover:bg-muted/30",
+            )}
+          >
+            <div className="flex items-start gap-3">
+              {/* Checkbox */}
+              <button
+                type="button"
+                onClick={() => onToggle(product)}
+                aria-label={
+                  selected
+                    ? `Remove ${product.name}`
+                    : `Add ${product.name}`
+                }
+                className={cn(
+                  "mt-1 flex size-5 shrink-0 items-center justify-center rounded border transition-colors",
+                  selected
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-background",
+                )}
+              >
+                {selected && <Check className="size-3.5" />}
+              </button>
 
-          <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[min(30rem,calc(100vw-2rem))] p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Search products…" className="h-11" />
-          <CommandList>
-            <CommandEmpty>No products match that search.</CommandEmpty>
-            <CommandGroup>
-              {products.map((product) => {
-                const alreadyUsed =
-                  disabledIds.includes(product.productId) && value?.productId !== product.productId;
-                return (
-                  <CommandItem
-                    key={`${product.productId}-${product.variantId ?? ""}`}
-                    value={`${product.name} ${product.description ?? ""} ${
-                      product.nicotineStrength ?? ""
-                    } ${product.schedule ?? ""} ${product.barcode ?? ""}`}
-                    disabled={alreadyUsed}
-                    onSelect={() => {
-                      onSelect(product);
-                      setOpen(false);
-                    }}
-                    className="items-start gap-3 py-3"
-                  >
-                    {/* Product image */}
-                    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="size-full object-contain"
-                        />
-                      ) : (
-                        <span className="text-[10px] text-muted-foreground">
-                          No image
-                        </span>
-                      )}
+              {/* Product image */}
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-white">
+                {product.imageUrl ? (
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="size-full object-contain"
+                  />
+                ) : (
+                  <span className="text-[10px] text-muted-foreground">
+                    No image
+                  </span>
+                )}
+              </div>
+
+              {/* Product information */}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h3 className="font-medium leading-tight">
+                      {product.name}
+                    </h3>
+
+                    {product.description && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {product.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="shrink-0 text-left sm:text-right">
+                    <div className="text-sm font-semibold tabular-nums">
+                      {formatCurrency(product.price, currency)}
                     </div>
 
-                    {/* Check icon */}
-                    <Check
-                      className={cn(
-                        "mt-1 size-4 shrink-0",
-                        value?.productId === product.productId
-                          ? "opacity-100"
-                          : "opacity-0",
-                      )}
-                    />
+                    <div className="text-xs text-muted-foreground">
+                      per inner
+                    </div>
+                  </div>
+                </div>
 
-                    {/* Product information */}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">
-                        {product.name}
+                {/* Product details */}
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {product.nicotineStrength && (
+                    <span className="rounded bg-secondary px-2 py-0.5 text-xs">
+                      {product.nicotineStrength}
+                    </span>
+                  )}
+
+                  {product.schedule && (
+                    <span className="rounded bg-secondary px-2 py-0.5 text-xs font-medium">
+                      {product.schedule}
+                    </span>
+                  )}
+
+                  <span className="text-xs text-muted-foreground">
+                    {product.consumerUnitsPerUom} consumer units / inner
+                  </span>
+                </div>
+
+                {/* Quantity */}
+                {selected && (
+                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium">
+                        Quantity
                       </span>
 
-                      {product.description ? (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {product.description}
+                      <div className="flex items-center rounded-md border bg-background">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-9"
+                          disabled={quantity <= 1}
+                          onClick={() =>
+                            onQuantityChange(
+                              product,
+                              quantity - 1,
+                            )
+                          }
+                        >
+                          <Minus className="size-3.5" />
+                        </Button>
+
+                        <span className="w-10 text-center text-sm font-medium tabular-nums">
+                          {quantity}
                         </span>
-                      ) : null}
 
-                      {/* Nicotine + schedule */}
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                        {product.nicotineStrength ? (
-                          <span className="rounded bg-secondary px-1.5 py-0.5">
-                            {product.nicotineStrength}
-                          </span>
-                        ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-9"
+                          onClick={() =>
+                            onQuantityChange(
+                              product,
+                              quantity + 1,
+                            )
+                          }
+                        >
+                          <Plus className="size-3.5" />
+                        </Button>
+                      </div>
+                    </div>
 
-                        {product.schedule ? (
-                          <span className="rounded bg-secondary px-1.5 py-0.5 font-medium">
-                            {product.schedule}
-                          </span>
-                        ) : null}
-                      </span>
+                    <div className="text-xs text-muted-foreground">
+                      {consumerUnits} consumer units
+                    </div>
 
-                      {/* RRP */}
-                      {product.rrpIncGst != null ? (
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          RRP {formatCurrency(product.rrpIncGst, currency)}
-                        </span>
-                      ) : null}
-
-                      {alreadyUsed ? (
-                        <span className="mt-1 block text-xs text-warning">
-                          Already in this order
-                        </span>
-                      ) : null}
-                    </span>
-
-                    {/* Wholesale price */}
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">
-                      {formatCurrency(product.price, currency)}
-                    </span>
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                    <div className="ml-auto text-sm font-semibold tabular-nums">
+                      {formatCurrency(lineTotal, currency)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

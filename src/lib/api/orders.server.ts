@@ -1,20 +1,65 @@
 import type { OrderPayload } from "./types";
-import { backendConfigured, backendFetch } from "./client.server";
 
-export type SubmitOrderResult = { orderReference: string; accepted: boolean };
+type BackendOrderResponse = {
+  success?: boolean;
+  orderReference?: string;
+  reference?: string;
+  message?: string;
+};
 
-/**
- * Sends a PAID order to your backend, which owns persistence and the
- * Shopify order creation. Never called before payment is confirmed.
- */
-export async function sendConfirmedOrder(
-  payload: OrderPayload & { paymentId: string; paymentStatus: string },
-): Promise<SubmitOrderResult> {
-  if (backendConfigured()) {
-    return backendFetch<SubmitOrderResult>("/orders", { method: "POST", body: payload });
+export async function sendConfirmedOrder(order: OrderPayload) {
+  const url = process.env["BACKEND_API_URL"]?.trim();
+
+  if (!url) {
+    throw new Error("BACKEND_API_URL is not configured.");
   }
-  // No backend configured yet — log the exact payload shape for integration.
-  console.info("[orders] mock submission", JSON.stringify(payload));
-  const suffix = payload.idempotencyKey.replace(/[^a-z0-9]/gi, "").slice(-8).toUpperCase();
-  return { orderReference: `ORD-${suffix}`, accepted: true };
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(order),
+    cache: "no-store",
+  });
+
+  const text = await response.text();
+
+  let body: BackendOrderResponse = {};
+
+  if (text) {
+    try {
+      body = JSON.parse(text) as BackendOrderResponse;
+    } catch {
+      if (!response.ok) {
+        throw new Error(
+          `Backend webhook returned HTTP ${response.status}.`,
+        );
+      }
+
+      return {
+        orderReference: undefined,
+      };
+    }
+  }
+
+  if (!response.ok) {
+    console.error("[backend] webhook failed", {
+      status: response.status,
+      body,
+    });
+
+    throw new Error(
+      body.message ||
+        `Backend webhook returned HTTP ${response.status}.`,
+    );
+  }
+
+  return {
+    orderReference:
+      body.orderReference ??
+      body.reference ??
+      undefined,
+  };
 }
