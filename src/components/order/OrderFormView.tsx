@@ -10,6 +10,8 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { useNavigate } from "@tanstack/react-router";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +30,12 @@ import { cn } from "@/lib/utils";
 type Product = PublicOrderForm["products"][number];
 type Line = { uid: string; product: Product | null; quantity: number };
 type Phase = "details" | "review" | "processing" | "result";
-type ResultState = { status: string; orderReference: string | null };
+type ResultState = {
+  status: string;
+  orderReference: string | null;
+  requestPayload: unknown;
+  responsePayload: unknown;
+};
 
 const EMPTY_CUSTOMER: CustomerDetails = {
   pharmacistFullName: "",
@@ -109,7 +116,9 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<ResultState | null>(null);
 
-const submit = useServerFn(submitOrder);
+  const submit = useServerFn(submitOrder);
+
+  const navigate = useNavigate();
 
   const toggleProduct = (
     product: (typeof form.products)[number],
@@ -187,7 +196,7 @@ const submit = useServerFn(submitOrder);
     const parsed = customerSchema.safeParse(customer);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0]);
+        const key = issue.path.join(".");
         if (!next[key]) next[key] = issue.message;
       }
     }
@@ -237,7 +246,13 @@ const submit = useServerFn(submitOrder);
         data: submission,
       });
 
-      setResult(confirmation);
+      setResult({
+        status: confirmation.status,
+        orderReference: confirmation.orderReference,
+        requestPayload: submission,
+        responsePayload: confirmation,
+      });
+
       setPhase("result");
     } catch (err) {
       console.error(err);
@@ -254,38 +269,284 @@ const submit = useServerFn(submitOrder);
     }
   }
 
-  /* ------------------------------ result view ----------------------------- */
+  /* ---------------------------- confirmation view -------------------------- */
   if (phase === "result" && result) {
     const success = result.status === "successful";
 
     return (
-      <div className="panel mx-auto max-w-xl p-8 text-center">
-        {success ? (
-          <CheckCircle2 className="mx-auto size-12 text-success" />
-        ) : (
-          <XCircle className="mx-auto size-12 text-destructive" />
-        )}
+      <div className="mx-auto max-w-3xl space-y-6">
+        {/* Confirmation header */}
+        <section className="panel p-6 sm:p-8">
+          <div className="text-center">
+            {success ? (
+              <CheckCircle2 className="mx-auto size-14 text-success" />
+            ) : (
+              <XCircle className="mx-auto size-14 text-destructive" />
+            )}
 
-        <h2 className="mt-4 text-2xl">
-          {success ? "Order submitted successfully" : "Order could not be submitted"}
-        </h2>
+            <h2 className="mt-4 text-2xl font-semibold">
+              {success
+                ? "Order submitted successfully"
+                : "Order could not be submitted"}
+            </h2>
 
-        <p className="mt-2 text-sm text-muted-foreground">
-          {success
-            ? "Your order has been received and will be processed by our team."
-            : "We were unable to submit your order. Please try again."}
-        </p>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+              {success
+                ? "Your order has been received and will be processed by our team."
+                : "We were unable to submit your order. Please try again."}
+            </p>
 
-        {success && result.orderReference ? (
-          <p className="mt-4 rounded-lg bg-secondary px-4 py-3 text-sm">
-            Order reference{" "}
-            <span className="font-semibold tracking-wide">
-              {result.orderReference}
-            </span>
+            {success && result.orderReference ? (
+              <div className="mx-auto mt-5 max-w-sm rounded-lg bg-secondary px-4 py-3">
+                <p className="text-xs text-muted-foreground">
+                  Order reference
+                </p>
+
+                <p className="mt-1 text-lg font-semibold tracking-wide">
+                  {result.orderReference}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        {/* Customer / order details */}
+        <section className="panel p-6 sm:p-8">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">
+                Order details
+              </h2>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                {form.name} · {orderDate}
+              </p>
+            </div>
+          </div>
+
+          <Separator className="my-5" />
+
+          <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">
+                Pharmacist
+              </dt>
+              <dd className="mt-1 font-medium">
+                {customer.pharmacistFullName}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-muted-foreground">
+                Pharmacy
+              </dt>
+              <dd className="mt-1 font-medium">
+                {customer.pharmacyName}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-muted-foreground">
+                AHPRA No.
+              </dt>
+              <dd className="mt-1 font-medium">
+                {customer.aphraNumber}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-muted-foreground">
+                ABN
+              </dt>
+              <dd className="mt-1 font-medium">
+                {customer.abn}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-muted-foreground">
+                Email
+              </dt>
+              <dd className="mt-1 break-all font-medium">
+                {customer.email}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-muted-foreground">
+                Order date
+              </dt>
+              <dd className="mt-1 font-medium">
+                {orderDate}
+              </dd>
+            </div>
+
+            <div className="sm:col-span-2">
+              <dt className="text-muted-foreground">
+                Delivery address
+              </dt>
+
+              <dd className="mt-1 font-medium">
+                <div>{customer.shippingAddress.address1}</div>
+                <div>
+                  {customer.shippingAddress.city},{" "}
+                  {customer.shippingAddress.province}{" "}
+                  {customer.shippingAddress.zip}
+                </div>
+                <div>{customer.shippingAddress.country}</div>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Items */}
+        <section className="panel p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">
+            Items ordered
+          </h2>
+
+          <div className="mt-5 divide-y">
+            {summaryLines.map((line) => (
+              <div
+                key={line.productId}
+                className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"
+              >
+                <div>
+                  <p className="font-medium">
+                    {line.name}
+                  </p>
+
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Quantity: {line.quantity}
+                  </p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {formatCurrency(
+                      line.unitPrice,
+                      form.currency,
+                    )}{" "}
+                    / inner
+                  </p>
+                </div>
+
+                <p className="shrink-0 font-medium tabular-nums">
+                  {formatCurrency(
+                    line.subtotal,
+                    form.currency,
+                  )}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <Separator className="my-5" />
+
+          <div className="ml-auto max-w-xs space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">
+                Subtotal
+              </span>
+
+              <span className="font-medium tabular-nums">
+                {formatCurrency(subtotal, form.currency)}
+              </span>
+            </div>
+
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">
+                GST
+              </span>
+
+              <span className="font-medium tabular-nums">
+                {formatCurrency(gst, form.currency)}
+              </span>
+            </div>
+
+            <div className="flex justify-between border-t pt-2 text-base font-semibold">
+              <span>Total</span>
+
+              <span className="tabular-nums">
+                {formatCurrency(total, form.currency)}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Payload sent */}
+        <section className="panel p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">
+            Submitted payload
+          </h2>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            The order data submitted to the order service.
           </p>
-        ) : null}
 
-        <div className="mt-6 flex justify-center">
+          <details className="mt-5 rounded-lg border">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+              View payload
+            </summary>
+
+            <pre className="max-h-[500px] overflow-auto border-t bg-muted/30 p-4 text-xs leading-relaxed">
+              {JSON.stringify(result.requestPayload, null, 2)}
+            </pre>
+          </details>
+        </section>
+
+        {/* Backend response */}
+        <section className="panel p-6 sm:p-8">
+          <h2 className="text-lg font-semibold">
+            Order service response
+          </h2>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            The response returned after submitting the order.
+          </p>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Status
+              </p>
+
+              <p
+                className={cn(
+                  "mt-1 font-medium",
+                  success
+                    ? "text-success"
+                    : "text-destructive",
+                )}
+              >
+                {result.status}
+              </p>
+            </div>
+
+            {result.orderReference ? (
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Order reference
+                </p>
+
+                <p className="mt-1 font-medium">
+                  {result.orderReference}
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          <details className="mt-5 rounded-lg border">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+              View response payload
+            </summary>
+
+            <pre className="max-h-[500px] overflow-auto border-t bg-muted/30 p-4 text-xs leading-relaxed">
+              {JSON.stringify(result.responsePayload, null, 2)}
+            </pre>
+          </details>
+        </section>
+
+        {/* Actions */}
+        <div className="flex justify-center pb-4">
           <Button
             variant="outline"
             onClick={() => {
