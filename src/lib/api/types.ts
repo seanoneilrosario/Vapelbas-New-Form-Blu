@@ -15,8 +15,8 @@ export type OrderFormProduct = {
   barcode?: string;
   rrpIncGst?: number;
   imageUrl?: string;
-  costPriceExGst?: number;
   consumerUnitsPerUom: number;
+  costPriceExGst?: number;
 };
 
 export type OrderFormConfig = {

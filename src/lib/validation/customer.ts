@@ -36,18 +36,44 @@ export const customerSchema = z.object({
     .trim()
     .min(2, { message: "Pharmacist full name is required" })
     .max(120, { message: "Name must be less than 120 characters" }),
+
   pharmacyName: z
     .string()
     .trim()
     .min(2, { message: "Pharmacy name is required" })
     .max(120, { message: "Pharmacy name must be less than 120 characters" }),
+
   aphraNumber: aphraSchema,
+
   abn: abnSchema,
-  deliveryAddress: z
-    .string()
-    .trim()
-    .min(10, { message: "Enter the full delivery address" })
-    .max(500, { message: "Address must be less than 500 characters" }),
+
+  shippingAddress: z.object({
+    address1: z
+      .string()
+      .trim()
+      .min(1, { message: "Street address is required" }),
+
+    city: z
+      .string()
+      .trim()
+      .min(1, { message: "City / suburb is required" }),
+
+    province: z
+      .string()
+      .trim()
+      .min(1, { message: "State is required" }),
+
+    zip: z
+      .string()
+      .trim()
+      .min(1, { message: "Postcode is required" }),
+
+    country: z
+      .string()
+      .trim()
+      .min(1, { message: "Country is required" }),
+  }),
+
   email: z
     .string()
     .trim()

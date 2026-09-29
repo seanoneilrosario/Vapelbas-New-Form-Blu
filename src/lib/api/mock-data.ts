@@ -21,9 +21,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "BLU Device",
         "nicotineStrength": null,
         "schedule": null,
-        "barcode": "46000062169261",
+        "barcode": "9327329017337",
         "consumerUnitsPerUom": 6,
         "price": 48.00,
+        "rrpIncGst": 21.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/blu_device.png?v=1778576698"
       },
       {
@@ -34,9 +35,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2 x 2ml",
         "nicotineStrength": "18.5mg/ml",
         "schedule": "S3",
-        "barcode": "46000062398637",
+        "barcode": "9327329017313",
         "consumerUnitsPerUom": 6,
         "price": 50.40,
+        "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/goldtobPodpack_18.5.png?v=1778576700"
       },
       {
@@ -47,9 +49,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2 x 2ml",
         "nicotineStrength": "18.5mg/ml",
         "schedule": "S3",
-        "barcode": "46000062693549",
+        "barcode": "9327329017238",
         "consumerUnitsPerUom": 6,
         "price": 50.40,
+        "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/Mintpodpack_18.5.png?v=1778576702"
       },
       {
@@ -60,9 +63,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2 x 2ml",
         "nicotineStrength": "26.5mg/ml",
         "schedule": "S4",
-        "barcode": "46000062726317",
+        "barcode": "9327329017252",
         "consumerUnitsPerUom": 6,
         "price": 50.40,
+        "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/Mintpodpack_26.5.png?v=1778576702"
       },
       {
@@ -73,9 +77,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2 x 2ml",
         "nicotineStrength": "18.5mg/ml",
         "schedule": "S3",
-        "barcode": "46000062955693",
+        "barcode": "9327329017276",
         "consumerUnitsPerUom": 6,
         "price": 50.40,
+        "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/mentholpodpack_18.5.png?v=1778576703"
       },
       {
@@ -86,9 +91,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2 x 2ml",
         "nicotineStrength": "26.5mg/ml",
         "schedule": "S4",
-        "barcode": "46000062988461",
+        "barcode": "9327329017290",
         "consumerUnitsPerUom": 6,
         "price": 50.40,
+        "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/menthol_podpack26.5.jpg?v=1778576705"
       },
       {
@@ -99,9 +105,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2ml",
         "nicotineStrength": "18.5mg/ml",
         "schedule": "S3",
-        "barcode": "46000063250605",
+        "barcode": "9327329017245",
         "consumerUnitsPerUom": 6,
         "price": 48.00,
+        "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_mint18.5.png?v=1778576705"
       },
       {
@@ -112,9 +119,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2ml",
         "nicotineStrength": "26.5mg/ml",
         "schedule": "S4",
-        "barcode": "46000063283373",
+        "barcode": "9327329017269",
         "consumerUnitsPerUom": 6,
         "price": 48.00,
+        "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_mint18.5.png?v=1778576705"
       },
       {
@@ -125,9 +133,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2ml",
         "nicotineStrength": "18.5mg/ml",
         "schedule": "S3",
-        "barcode": "46000063479981",
+        "barcode": "9327329017283",
         "consumerUnitsPerUom": 6,
         "price": 48.00,
+        "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_menthol18.5.png?v=1778576707"
       },
       {
@@ -138,9 +147,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2ml",
         "nicotineStrength": "26.5mg/ml",
         "schedule": "S4",
-        "barcode": "46000063512749",
+        "barcode": "9327329017306",
         "consumerUnitsPerUom": 6,
         "price": 48.00,
+        "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_menthol26.5.png?v=1778576707"
       },
       {
@@ -151,9 +161,10 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "description": "2ml",
         "nicotineStrength": "18.5mg/ml",
         "schedule": "S3",
-        "barcode": "46000063545517",
+        "barcode": "9327329017320",
         "consumerUnitsPerUom": 6,
         "price": 48.00,
+        "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_goldtob18.5.png?v=1778576709"
       }
     ]

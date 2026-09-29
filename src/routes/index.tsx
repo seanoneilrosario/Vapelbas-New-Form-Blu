@@ -71,13 +71,22 @@ function OrderPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Pharmacy order form
-            </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
+          <div className="flex items-center gap-4">
+            {/* Pharmacy World logo */}
+            <img
+              src="/pharmacy-world-logo.jpeg"
+              alt="Pharmacy World Australia"
+              className="h-14 w-auto object-contain sm:h-16"
+            />
 
-            <h1 className="text-2xl">Vapelabs</h1>
+            <div className="border-l pl-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Pharmacy order form
+              </p>
+
+              <h1 className="text-2xl">Vapelabs</h1>
+            </div>
           </div>
 
           <p className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs text-secondary-foreground">
