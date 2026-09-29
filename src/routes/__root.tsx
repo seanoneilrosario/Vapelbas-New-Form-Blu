@@ -77,13 +77,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Pharmacy Order Portal" },
-      { name: "description", content: "Custom account order forms for pharmacy wholesale orders." },
-      { property: "og:title", content: "Pharmacy Order Portal" },
-      { property: "og:description", content: "Custom account order forms for pharmacy wholesale orders." },
+      { title: "Vapelabs — Pharmacy Order Form" },
+      { name: "description", content: "Place a wholesale pharmacy order on the Vapelabs pharmacy order form." },
+      { property: "og:title", content: "Vapelabs — Pharmacy Order Form" },
+      { property: "og:description", content: "Place a wholesale pharmacy order on the Vapelabs pharmacy order form." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -96,7 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Public+Sans:wght@400;500;600;700&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/icon_coloured.jpg?v=1701559443", type: "image/x-icon" },
     ],
   }),
   shellComponent: RootShell,
