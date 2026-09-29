@@ -129,6 +129,38 @@ async function priceOrder(
       );
     }
 
+    const consumerQuantity = Number(line.quantity);
+    const consumerUnitsPerUom = Number(product.consumerUnitsPerUom);
+
+    if (
+      !Number.isInteger(consumerQuantity) ||
+      consumerQuantity <= 0
+    ) {
+      throw new Error(
+        `Invalid quantity for ${product.name}.`,
+      );
+    }
+
+    if (
+      !Number.isInteger(consumerUnitsPerUom) ||
+      consumerUnitsPerUom <= 0
+    ) {
+      throw new Error(
+        `Invalid consumer-unit configuration for ${product.name}.`,
+      );
+    }
+
+    // Payload quantity is consumer units.
+    // Convert back to inners/UOMs for pricing.
+    if (consumerQuantity % consumerUnitsPerUom !== 0) {
+      throw new Error(
+        `${product.name} must be ordered in multiples of ${consumerUnitsPerUom} consumer units.`,
+      );
+    }
+
+    const uomQuantity =
+      consumerQuantity / consumerUnitsPerUom;
+
     const unitPrice = round2(product.price);
 
     const existing = items.find(
@@ -136,15 +168,13 @@ async function priceOrder(
     );
 
     if (existing) {
-      existing.quantity += line.quantity;
+      existing.quantity += consumerQuantity;
       existing.subtotal = round2(
-        existing.unitPrice * existing.quantity,
+        unitPrice *
+          (existing.quantity / consumerUnitsPerUom),
       );
       continue;
     }
-
-    const consumerQuantity =
-      line.quantity * product.consumerUnitsPerUom;
 
     items.push({
       productId: product.productId,
@@ -156,9 +186,11 @@ async function priceOrder(
       ...(product.description
         ? { description: product.description }
         : {}),
+      // Keep quantity as consumer units in the backend payload.
       quantity: consumerQuantity,
       unitPrice,
-      subtotal: round2(unitPrice * line.quantity),
+      // Price is per inner/UOM.
+      subtotal: round2(unitPrice * uomQuantity),
     });
   }
 
@@ -166,7 +198,7 @@ async function priceOrder(
     items.reduce((sum, item) => sum + item.subtotal, 0),
   );
 
-  const gst = round2(subtotal * 0.10);
+  const gst = round2(subtotal * 0.1);
   const total = round2(subtotal + gst);
 
   const payload: OrderPayload = {

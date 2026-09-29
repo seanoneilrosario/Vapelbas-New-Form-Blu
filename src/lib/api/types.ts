@@ -47,7 +47,13 @@ export type OrderPayload = {
   pharmacyName: string;
   aphraNumber: string;
   abn: string;
-  deliveryAddress: string;
+  shippingAddress: {
+    address1: string;
+    city: string;
+    province: string;
+    zip: string;
+    country: string;
+  }
   email: string;
 
   items: OrderItem[];

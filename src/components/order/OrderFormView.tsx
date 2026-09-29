@@ -224,7 +224,7 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
           ...(product.variantId
             ? { variantId: product.variantId }
             : {}),
-          quantity: l.quantity,
+          quantity: l.quantity * product.consumerUnitsPerUom,
         };
       }),
       idempotencyKey,
