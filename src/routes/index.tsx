@@ -75,8 +75,8 @@ function OrderPage() {
           <div className="flex items-center gap-4">
             {/* Pharmacy World logo */}
             <img
-              src="https://cdn.shopify.com/s/files/1/0633/9359/5565/files/WhatsApp_Image_2026-09-29_at_8.26.43_AM-removebg-preview.png?v=1790650846"
-              alt="Pharmacy World Australia"
+              src="https://cdn.shopify.com/s/files/1/0633/9359/5565/files/Blu_logo.webp?v=1791514635"
+              alt="Blu"
               className="h-14 w-auto object-contain sm:h-16"
             />
 
@@ -87,7 +87,7 @@ function OrderPage() {
 
               <img
                 src="https://cdn.shopify.com/s/files/1/0633/9359/5565/files/horizontal_coloured.png?v=1701409070"
-                alt="Pharmacy World Australia"
+                alt="Vapelabs"
                 className="h-10 w-auto object-contain sm:h-12"
               />
             </div>

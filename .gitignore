@@ -34,3 +34,4 @@ dist-ssr
 # Local secrets
 .env
 .env.example
+local.env
