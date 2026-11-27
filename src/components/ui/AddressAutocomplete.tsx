@@ -32,6 +32,35 @@ type PhotonFeature = {
   };
 };
 
+function normalizeAustralianState(state: string): string {
+  const states: Record<string, string> = {
+    "new south wales": "NSW",
+    "nsw": "NSW",
+    "queensland": "QLD",
+    "qld": "QLD",
+    "victoria": "VIC",
+    "vic": "VIC",
+    "western australia": "WA",
+    "wa": "WA",
+    "south australia": "SA",
+    "sa": "SA",
+    "tasmania": "TAS",
+    "tas": "TAS",
+    "australian capital territory": "ACT",
+    "act": "ACT",
+    "northern territory": "NT",
+    "nt": "NT",
+  };
+
+  return states[state.trim().toLowerCase()] ?? state;
+}
+
+function getTypedHouseNumber(value: string): string {
+  return (
+    value.trim().match(/^\d+[a-z]?(?:\/\d+[a-z]?)?(?:-\d+[a-z]?)?/i)?.[0] ?? ""
+  );
+}
+
 export function AddressAutocomplete({ onSelect }: Props) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PhotonFeature[]>([]);
@@ -124,12 +153,25 @@ export function AddressAutocomplete({ onSelect }: Props) {
   function selectAddress(feature: PhotonFeature) {
     const properties = feature.properties;
 
-    const street = properties.street ?? "";
-    const houseNumber = properties.housenumber ?? "";
+    const street =
+      properties.street ??
+      properties.name ??
+      "";
 
-    const address1 = [houseNumber, street]
-      .filter(Boolean)
-      .join(" ");
+    // Prefer the house number returned by Photon.
+    // If unavailable, preserve the number typed by the customer.
+    const typedHouseNumber =
+      query.trim().match(/^\s*(\d+[a-z]?(?:\/\d+[a-z]?)?)/i)?.[1] ?? "";
+
+    const houseNumber =
+      properties.housenumber || typedHouseNumber;
+
+    // Prevent accidentally duplicating the house number.
+    const address1 = street.match(
+      new RegExp(`^${houseNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"),
+    )
+      ? street
+      : [houseNumber, street].filter(Boolean).join(" ");
 
     const city =
       properties.city ??
@@ -140,7 +182,11 @@ export function AddressAutocomplete({ onSelect }: Props) {
       properties.county ??
       "";
 
-    const province = properties.state ?? "";
+    // Convert Queensland to QLD, New South Wales to NSW, etc.
+    const province = normalizeAustralianState(
+      properties.state ?? "",
+    );
+
     const zip = properties.postcode ?? "";
     const country = properties.country ?? "Australia";
 
@@ -170,10 +216,20 @@ export function AddressAutocomplete({ onSelect }: Props) {
   function formatSuggestion(feature: PhotonFeature) {
     const p = feature.properties;
 
+    const street = p.street ?? p.name ?? "";
+    const typedHouseNumber = getTypedHouseNumber(query);
+    const houseNumber = p.housenumber || typedHouseNumber;
+
+    const streetWithNumber =
+      houseNumber &&
+      !street.toLowerCase().startsWith(houseNumber.toLowerCase())
+        ? `${houseNumber} ${street}`
+        : street;
+
     return [
-      [p.housenumber, p.street].filter(Boolean).join(" ") || p.name,
+      streetWithNumber,
       p.city || p.town || p.village || p.suburb || p.district,
-      p.state,
+      normalizeAustralianState(p.state ?? ""),
       p.postcode,
     ]
       .filter(Boolean)
@@ -181,7 +237,7 @@ export function AddressAutocomplete({ onSelect }: Props) {
   }
 
   return (
-    <div ref={containerRef} className="space-y-2">
+    <div ref={containerRef} className="space-y-4 pt-5">
       <label className="text-sm font-medium">
         Search your address
       </label>
@@ -234,13 +290,13 @@ export function AddressAutocomplete({ onSelect }: Props) {
           </p>
         )}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground mb-0">
         Select a suggestion to automatically fill in your street
         address, suburb, state and postcode. You can still edit
         the fields manually.
       </p>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground mb-0">
         Address data © OpenStreetMap contributors. Search powered by Photon.
       </p>
     </div>

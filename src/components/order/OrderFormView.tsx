@@ -234,6 +234,7 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
           quantity: l.quantity * product.consumerUnitsPerUom,
         };
       }),
+      signature: signature,
       idempotencyKey,
     };
   }
