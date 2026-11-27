@@ -207,6 +207,8 @@ async function priceOrder(
 
     ...submission.customer,
 
+    signature: submission.signature,
+
     items,
     subtotal,
     gst,

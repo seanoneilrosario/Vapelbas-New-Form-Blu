@@ -26,6 +26,8 @@ import { customerSchema, type CustomerDetails } from "@/lib/validation/customer"
 import { formatCurrency, round2, todayISO } from "@/lib/config";
 import { submitOrder } from "@/lib/order.functions";
 import { cn } from "@/lib/utils";
+import { AddressAutocomplete } from "../ui/AddressAutocomplete";
+import { SignaturePad } from "../ui/SignaturePad";
 
 type Product = PublicOrderForm["products"][number];
 type Line = { uid: string; product: Product | null; quantity: number };
@@ -42,6 +44,7 @@ const EMPTY_CUSTOMER: CustomerDetails = {
   pharmacyName: "",
   aphraNumber: "",
   abn: "",
+  orderedBefore: "",
   shippingAddress: {
     address1: "",
     city: "",
@@ -108,6 +111,7 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
   }, []);
   const [customer, setCustomer] = useState<CustomerDetails>(EMPTY_CUSTOMER);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [signature, setSignature] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([{ uid: "line-1", product: null, quantity: 1 }]);
   const [phase, setPhase] = useState<
     "details" | "form" | "review" | "processing" | "result"
@@ -193,6 +197,9 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
 
   function validate(): boolean {
     const next: Record<string, string> = {};
+    if (!signature) {
+      next["signature"] = "Please provide your signature before continuing.";
+    }
     const parsed = customerSchema.safeParse(customer);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -472,6 +479,23 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
           </div>
         </section>
 
+        {/* Customer signature */}
+        {signature && (
+          <section className="panel p-6 sm:p-8">
+            <h2 className="text-lg font-semibold">
+              Customer signature
+            </h2>
+
+            <div className="mt-4 overflow-hidden rounded-md border bg-white p-3">
+              <img
+                src={signature}
+                alt="Customer digital signature"
+                className="h-28 w-full object-contain"
+              />
+            </div>
+          </section>
+        )}
+
         {/* Payload sent */}
         <section className="panel p-6 sm:p-8">
           <h2 className="text-lg font-semibold">
@@ -701,6 +725,41 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
             Tell us who this order is for and where it should be delivered.
           </p>
 
+          <div className="mt-6 grid gap-5 sm:grid-cols-1">
+            <Field
+              id="orderedBefore"
+              label="Have you ordered from us before?"
+              error={errors["orderedBefore"]}
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="orderedBefore"
+                    value="No"
+                    required
+                    checked={customer.orderedBefore === "No"}
+                    onChange={() => setField("orderedBefore", "No")}
+                    className="size-4 accent-primary"
+                  />
+                  No, this is my first order
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="orderedBefore"
+                    value="Yes"
+                    required
+                    checked={customer.orderedBefore === "Yes"}
+                    onChange={() => setField("orderedBefore", "Yes")}
+                    className="size-4 accent-primary"
+                  />
+                  Yes, I've ordered before
+                </label>
+              </div>
+            </Field>
+          </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <Field id="orderDate" label="Date of order" hint="Set automatically — cannot be changed">
               <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
@@ -731,26 +790,43 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
               />
             </Field>
 
-            <Field id="aphraNumber" label="AHPRA number" error={errors["aphraNumber"]}>
-              <Input
-                id="aphraNumber"
-                value={customer.aphraNumber}
-                onChange={(e) => setField("aphraNumber", e.target.value)}
-                placeholder="PHA0001234567"
-                maxLength={32}
-              />
-            </Field>
+            {customer.orderedBefore !== "Yes" && (
+              <>
+                <Field
+                  id="aphraNumber"
+                  label="AHPRA number"
+                  error={errors["aphraNumber"]}
+                >
+                  <Input
+                    id="aphraNumber"
+                    value={customer.aphraNumber}
+                    onChange={(e) =>
+                      setField("aphraNumber", e.target.value)
+                    }
+                    placeholder="PHA0001234567"
+                    maxLength={32}
+                  />
+                </Field>
 
-            <Field id="abn" label="ABN" error={errors["abn"]} hint="11 digits">
-              <Input
-                id="abn"
-                value={customer.abn}
-                onChange={(e) => setField("abn", e.target.value)}
-                placeholder="12 345 678 901"
-                inputMode="numeric"
-                maxLength={20}
-              />
-            </Field>
+                <Field
+                  id="abn"
+                  label="ABN"
+                  error={errors["abn"]}
+                  hint="11 digits"
+                >
+                  <Input
+                    id="abn"
+                    value={customer.abn}
+                    onChange={(e) =>
+                      setField("abn", e.target.value)
+                    }
+                    placeholder="12 345 678 901"
+                    inputMode="numeric"
+                    maxLength={20}
+                  />
+                </Field>
+              </>
+            )}
 
             <Field id="email" label="Email address" error={errors["email"]}>
               <Input
@@ -763,137 +839,196 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
                 maxLength={255}
               />
             </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-1">
+            <AddressAutocomplete
+              onSelect={(address) => {
+                setCustomer((current) => ({
+                  ...current,
+                  shippingAddress: {
+                    ...current.shippingAddress,
+                    ...address,
+                  },
+                }));
 
-            <div className="sm:col-span-2">
-              <div className="grid gap-4">
-                <Field
+                // Clear address validation errors after selecting a suggestion.
+                setErrors((current) => {
+                  const next = { ...current };
+
+                  delete next["shippingAddress.address1"];
+                  delete next["shippingAddress.city"];
+                  delete next["shippingAddress.province"];
+                  delete next["shippingAddress.zip"];
+                  delete next["shippingAddress.country"];
+
+                  return next;
+                });
+              }}
+            />
+
+            <Field
+              id="shippingAddress.address1"
+              label="Street address"
+                error={errors["shippingAddress.address1"]}
+              >
+                <Input
                   id="shippingAddress.address1"
-                  label="Street address"
-                  error={errors["shippingAddress.address1"]}
+                  value={customer.shippingAddress.address1}
+                  onChange={(e) =>
+                    setCustomer((current) => ({
+                      ...current,
+                      shippingAddress: {
+                        ...current.shippingAddress,
+                        address1: e.target.value,
+                      },
+                    }))
+                  }
+                  placeholder="14 Milsom Street"
+                  maxLength={250}
+                />
+              </Field>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  id="shippingAddress.city"
+                  label="City / Suburb"
+                  error={errors["shippingAddress.city"]}
                 >
                   <Input
-                    id="shippingAddress.address1"
-                    value={customer.shippingAddress.address1}
+                    id="shippingAddress.city"
+                    value={customer.shippingAddress.city}
                     onChange={(e) =>
                       setCustomer((current) => ({
                         ...current,
                         shippingAddress: {
                           ...current.shippingAddress,
-                          address1: e.target.value,
+                          city: e.target.value,
                         },
                       }))
                     }
-                    placeholder="14 Milsom Street"
-                    maxLength={250}
+                    placeholder="Perth"
+                    maxLength={100}
                   />
                 </Field>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    id="shippingAddress.city"
-                    label="City / Suburb"
-                    error={errors["shippingAddress.city"]}
-                  >
-                    <Input
-                      id="shippingAddress.city"
-                      value={customer.shippingAddress.city}
-                      onChange={(e) =>
-                        setCustomer((current) => ({
-                          ...current,
-                          shippingAddress: {
-                            ...current.shippingAddress,
-                            city: e.target.value,
-                          },
-                        }))
-                      }
-                      placeholder="Perth"
-                      maxLength={100}
-                    />
-                  </Field>
-
-                  <Field
+                <Field
+                  id="shippingAddress.province"
+                  label="State"
+                  error={errors["shippingAddress.province"]}
+                >
+                  <select
                     id="shippingAddress.province"
-                    label="State"
-                    error={errors["shippingAddress.province"]}
+                    value={customer.shippingAddress.province}
+                    onChange={(e) =>
+                      setCustomer((current) => ({
+                        ...current,
+                        shippingAddress: {
+                          ...current.shippingAddress,
+                          province: e.target.value,
+                        },
+                      }))
+                    }
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/20"
                   >
-                    <select
-                      id="shippingAddress.province"
-                      value={customer.shippingAddress.province}
-                      onChange={(e) =>
-                        setCustomer((current) => ({
-                          ...current,
-                          shippingAddress: {
-                            ...current.shippingAddress,
-                            province: e.target.value,
-                          },
-                        }))
-                      }
-                      className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/20"
-                    >
-                      <option value="">Select state</option>
-                      <option value="ACT">ACT</option>
-                      <option value="NSW">NSW</option>
-                      <option value="NT">NT</option>
-                      <option value="QLD">QLD</option>
-                      <option value="SA">SA</option>
-                      <option value="TAS">TAS</option>
-                      <option value="VIC">VIC</option>
-                      <option value="WA">WA</option>
-                    </select>
-                  </Field>
-                </div>
+                    <option value="">Select state</option>
+                    <option value="ACT">ACT</option>
+                    <option value="NSW">NSW</option>
+                    <option value="NT">NT</option>
+                    <option value="QLD">QLD</option>
+                    <option value="SA">SA</option>
+                    <option value="TAS">TAS</option>
+                    <option value="VIC">VIC</option>
+                    <option value="WA">WA</option>
+                  </select>
+                </Field>
+              </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  id="shippingAddress.zip"
+                  label="Postcode"
+                  error={errors["shippingAddress.zip"]}
+                >
+                  <Input
                     id="shippingAddress.zip"
-                    label="Postcode"
-                    error={errors["shippingAddress.zip"]}
-                  >
-                    <Input
-                      id="shippingAddress.zip"
-                      value={customer.shippingAddress.zip}
-                      onChange={(e) =>
-                        setCustomer((current) => ({
-                          ...current,
-                          shippingAddress: {
-                            ...current.shippingAddress,
-                            zip: e.target.value,
-                          },
-                        }))
-                      }
-                      placeholder="6000"
-                      inputMode="numeric"
-                      maxLength={10}
-                    />
-                  </Field>
+                    value={customer.shippingAddress.zip}
+                    onChange={(e) =>
+                      setCustomer((current) => ({
+                        ...current,
+                        shippingAddress: {
+                          ...current.shippingAddress,
+                          zip: e.target.value,
+                        },
+                      }))
+                    }
+                    placeholder="6000"
+                    inputMode="numeric"
+                    maxLength={10}
+                  />
+                </Field>
 
-                  <Field
+                <Field
+                  id="shippingAddress.country"
+                  label="Country"
+                  error={errors["shippingAddress.country"]}
+                >
+                  <select
                     id="shippingAddress.country"
-                    label="Country"
-                    error={errors["shippingAddress.country"]}
+                    value={customer.shippingAddress.country}
+                    onChange={(e) =>
+                      setCustomer((current) => ({
+                        ...current,
+                        shippingAddress: {
+                          ...current.shippingAddress,
+                          country: e.target.value,
+                        },
+                      }))
+                    }
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/20"
                   >
-                    <select
-                      id="shippingAddress.country"
-                      value={customer.shippingAddress.country}
-                      onChange={(e) =>
-                        setCustomer((current) => ({
-                          ...current,
-                          shippingAddress: {
-                            ...current.shippingAddress,
-                            country: e.target.value,
-                          },
-                        }))
-                      }
-                      className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/20"
-                    >
-                      <option value="Australia">Australia</option>
-                    </select>
-                  </Field>
-                </div>
+                    <option value="Australia">Australia</option>
+                  </select>
+                </Field>
               </div>
             </div>
-          </div>
         </section>
+
+        
+        {/* Digital signature */}
+        <section className="panel p-6 sm:p-8">
+          <h2 className="text-xl">Digital signature</h2>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            Please sign below to confirm your order details.
+          </p>
+
+          <div className="mt-5">
+            <SignaturePad
+              onChange={(value) => {
+                setSignature(value);
+
+                if (value) {
+                  setErrors((current) => {
+                    const next = { ...current };
+                    delete next["signature"];
+                    return next;
+                  });
+                }
+              }}
+            />
+          </div>
+
+          {errors["signature"] && (
+            <p className="mt-2 text-sm text-destructive">
+              {errors["signature"]}
+            </p>
+          )}
+
+          <p className="mt-3 text-xs text-muted-foreground">
+            Your signature is required before you can proceed to order review.
+          </p>
+        </section>
+
 
         {/* Products */}
         <section className="panel p-6 sm:p-8">
@@ -983,6 +1118,24 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
             gst={gst}
             total={total}
           />
+
+          {signature && (
+            <div className="mt-6">
+              <Separator className="mb-5" />
+
+              <h3 className="text-sm font-semibold">
+                Customer signature
+              </h3>
+
+              <div className="mt-3 overflow-hidden rounded-md border bg-white p-3">
+                <img
+                  src={signature}
+                  alt="Customer digital signature"
+                  className="h-28 w-full object-contain"
+                />
+              </div>
+            </div>
+          )}
         </div>
         <Button type="submit" className="mt-6 h-11 w-full">
           Review order

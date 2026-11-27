@@ -45,25 +45,27 @@ export type OrderPayload = {
 
   pharmacistFullName: string;
   pharmacyName: string;
+  orderedBefore: "Yes" | "No";
   aphraNumber: string;
   abn: string;
+
   shippingAddress: {
     address1: string;
     city: string;
     province: string;
     zip: string;
     country: string;
-  }
+  };
+
   email: string;
+  signature: string;
 
   items: OrderItem[];
 
   subtotal: number;
   total: number;
   currency: string;
-
   idempotencyKey: string;
-
   gst: number;
 };
 
