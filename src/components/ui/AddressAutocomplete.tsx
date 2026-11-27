@@ -55,6 +55,20 @@ function normalizeAustralianState(state: string): string {
   return states[state.trim().toLowerCase()] ?? state;
 }
 
+function parseAddressQuery(value: string) {
+  const match = value.trim().match(
+    /^\s*(\d+[a-z]?(?:\/\d+[a-z]?)?)\s+(.+?\b(?:street|st|road|rd|avenue|ave|drive|dr|court|ct|parade|pde|crescent|cres|place|pl|terrace|tce))\s+(.+)$/i,
+  );
+
+  if (!match) return null;
+
+  return {
+    housenumber: match[1],
+    street: match[2],
+    district: match[3],
+  };
+}
+
 function getTypedHouseNumber(value: string): string {
   return (
     value.trim().match(/^\d+[a-z]?(?:\/\d+[a-z]?)?(?:-\d+[a-z]?)?/i)?.[0] ?? ""
@@ -102,16 +116,30 @@ export function AddressAutocomplete({ onSelect }: Props) {
         setLoading(true);
         setError(null);
 
+        const structured = parseAddressQuery(value);
+
         const params = new URLSearchParams({
-          q: `${value} Australia`,
           limit: "10",
           lang: "en",
+          countrycode: "AU",
         });
 
-        const response = await fetch(
-          `https://photon.komoot.io/api/?${params.toString()}`,
-          { signal: controller.signal },
-        );
+        let searchUrl: string;
+
+        if (structured) {
+          params.set("housenumber", structured.housenumber);
+          params.set("street", structured.street);
+          params.set("district", structured.district);
+
+          searchUrl = `https://photon.komoot.io/structured?${params.toString()}`;
+        } else {
+          params.set("q", `${value} Australia`);
+          searchUrl = `https://photon.komoot.io/api/?${params.toString()}`;
+        }
+
+        const response = await fetch(searchUrl, {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error(`Address search failed: ${response.status}`);
@@ -226,9 +254,18 @@ export function AddressAutocomplete({ onSelect }: Props) {
         ? `${houseNumber} ${street}`
         : street;
 
+    const suburb =
+      p.suburb ??
+      p.district ??
+      p.locality ??
+      p.city ??
+      p.town ??
+      p.village ??
+      "";
+
     return [
       streetWithNumber,
-      p.city || p.town || p.village || p.suburb || p.district,
+      suburb,
       normalizeAustralianState(p.state ?? ""),
       p.postcode,
     ]
