@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
 import {
   AlertCircle,
   ArrowLeft,
@@ -10,12 +9,10 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -23,7 +20,7 @@ import { ProductSelector } from "./ProductSelector";
 import { OrderSummary } from "./OrderSummary";
 import type { PublicOrderForm } from "@/lib/api/types";
 import { customerSchema, type CustomerDetails } from "@/lib/validation/customer";
-import { formatCurrency, round2, todayISO } from "@/lib/config";
+import { formatCurrency, round2 } from "@/lib/config";
 import { submitOrder } from "@/lib/order.functions";
 import { cn } from "@/lib/utils";
 import { AddressAutocomplete } from "../ui/AddressAutocomplete";
@@ -31,6 +28,40 @@ import { SignaturePad } from "../ui/SignaturePad";
 
 type Product = PublicOrderForm["products"][number];
 type Line = { uid: string; product: Product | null; quantity: number };
+
+const STARTER_BUNDLE_PRICE = 162.52;
+
+type StarterBundleType = "pharmacist-only" | "prescription-only";
+
+const STARTER_BUNDLES = {
+  "pharmacist-only": {
+    name: "B&M Retail Customer Starter Bundle (Pharmacist Only)",
+    schedule: "18.5mg",
+    items: [
+      { productId: "blu-device", quantity: 6 },
+      { productId: "blu-starter-kit-mint-18-5", quantity: 5 },
+      { productId: "blu-starter-kit-menthol-18-5", quantity: 5 },
+      { productId: "blu-starter-kit-tobacco-18-5", quantity: 5 },
+      { productId: "blu-mint-pods-18-5", quantity: 8 },
+      { productId: "blu-menthol-pods-18-5", quantity: 5 },
+      { productId: "blu-tobacco-pods-18-5", quantity: 5 },
+    ],
+  },
+  "prescription-only": {
+    name: "B&M Retail Customer Starter Bundle (Prescription Only)",
+    schedule: "26.5mg",
+    items: [
+      { productId: "blu-device", quantity: 6 },
+      { productId: "blu-starter-kit-mint-26-5", quantity: 5 },
+      { productId: "blu-starter-kit-menthol-26-5", quantity: 5 },
+      { productId: "blu-starter-kit-tobacco-18-5", quantity: 5 },
+      { productId: "blu-mint-pods-26-5", quantity: 8 },
+      { productId: "blu-menthol-pods-26-5", quantity: 5 },
+      { productId: "blu-tobacco-pods-18-5", quantity: 5 },
+    ],
+  },
+} as const;
+
 type Phase = "details" | "review" | "processing" | "result";
 type ResultState = {
   status: string;
@@ -119,14 +150,20 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<ResultState | null>(null);
+  const [starterBundleType, setStarterBundleType] =
+    useState<StarterBundleType | null>(null);
+
+  const isStarterBundle = starterBundleType !== null;
+
+
 
   const submit = useServerFn(submitOrder);
-
-  const navigate = useNavigate();
 
   const toggleProduct = (
     product: (typeof form.products)[number],
   ) => {
+    if (isStarterBundle) return;
+
     setLines((currentLines) => {
       const existing = currentLines.find(
         (line) =>
@@ -134,14 +171,12 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
           line.product?.variantId === product.variantId,
       );
 
-      // Product is already selected → remove it
       if (existing) {
         return currentLines.filter(
           (line) => line.uid !== existing.uid,
         );
       }
 
-      // Product isn't selected → add it
       return [
         ...currentLines,
         {
@@ -170,21 +205,65 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
     );
   };
 
-  const summaryLines = lines
-    .filter((l): l is Line & { product: Product } => l.product !== null)
-    .map((l) => ({
-      productId: l.product.productId,
-      name: l.product.name,
-      quantity: l.quantity,
-      unitPrice: l.product.price,
-      subtotal: round2(l.product.price * l.quantity),
-    }));
-  const subtotal = round2(summaryLines.reduce((s, l) => s + l.subtotal, 0));
+  const selectedBundle = starterBundleType
+    ? STARTER_BUNDLES[starterBundleType]
+    : null;
+
+  const starterBundleProducts = selectedBundle
+    ? selectedBundle.items.flatMap((bundleItem) => {
+        const product = form.products.find(
+          (p) => p.productId === bundleItem.productId,
+        );
+
+        return product
+          ? [{ product, quantity: bundleItem.quantity }]
+          : [];
+      })
+    : [];
+
+  const missingBundleProducts = selectedBundle
+    ? selectedBundle.items.filter(
+        (bundleItem) =>
+          !form.products.some((p) => p.productId === bundleItem.productId),
+      )
+    : [];
+
+  const individualSummaryLines = lines
+  .filter(
+    (l): l is Line & { product: Product } =>
+      l.product !== null,
+  )
+  .map((l) => ({
+    productId: l.product.productId,
+    name: l.product.name,
+    quantity: l.quantity,
+    unitPrice: l.product.price,
+    subtotal: round2(l.product.price * l.quantity),
+  }));
+
+  const summaryLines = isStarterBundle
+    ? [
+        {
+          productId: "starter-bundle",
+          name: selectedBundle?.name ?? "B&M Retail Customer Starter Bundle",
+          quantity: 1,
+          unitPrice: STARTER_BUNDLE_PRICE,
+          subtotal: STARTER_BUNDLE_PRICE,
+        },
+      ]
+    : individualSummaryLines;
+
+  const subtotal = isStarterBundle
+    ? STARTER_BUNDLE_PRICE
+    : round2(
+        individualSummaryLines.reduce(
+          (sum, line) => sum + line.subtotal,
+          0,
+        ),
+      );
 
   const gst = round2(subtotal * 0.1);
   const total = round2(subtotal + gst);
-
-  const selectedIds = lines.filter((l) => l.product).map((l) => l.product!.productId);
 
   function setField(key: keyof CustomerDetails, value: string) {
     setCustomer((c) => ({ ...c, [key]: value }));
@@ -207,7 +286,18 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
         if (!next[key]) next[key] = issue.message;
       }
     }
-    if (summaryLines.length === 0) next["items"] = "Add at least one product to your order.";
+    if (isStarterBundle) {
+      if (!starterBundleType) {
+        next["items"] = "Please select a Starter Bundle.";
+      } else if (missingBundleProducts.length > 0) {
+        next["items"] =
+          "Some products in this bundle are not configured yet. Please contact Vapelabs.";
+      } else if (starterBundleProducts.length !== 7) {
+        next["items"] = "The selected Starter Bundle is not fully configured.";
+      }
+    } else if (summaryLines.length === 0) {
+      next["items"] = "Add at least one product to your order.";
+    }
     lines.forEach((l) => {
       if (l.product && (!Number.isInteger(l.quantity) || l.quantity < 1)) {
         next[`qty-${l.uid}`] = "Quantity must be a whole number of 1 or more.";
@@ -218,23 +308,37 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
   }
 
   function buildSubmission(idempotencyKey: string) {
-    return {
-      slug: form.slug,
-      customer: customerSchema.parse(customer),
-      items: summaryLines.map((l) => {
-        const product = form.products.find(
-          (p) => p.productId === l.productId,
-        )!;
-
-        return {
+    const items = isStarterBundle
+      ? starterBundleProducts.map(({ product, quantity }) => ({
           productId: product.productId,
           ...(product.variantId
             ? { variantId: product.variantId }
             : {}),
-          quantity: l.quantity * product.consumerUnitsPerUom,
-        };
-      }),
-      signature: signature,
+          quantity:
+            quantity * (product.consumerUnitsPerUom ?? 1),
+        }))
+      : summaryLines.map((line) => {
+          const product = form.products.find(
+            (p) => p.productId === line.productId,
+          )!;
+
+          return {
+            productId: product.productId,
+            ...(product.variantId
+              ? { variantId: product.variantId }
+              : {}),
+            quantity:
+              line.quantity * (product.consumerUnitsPerUom ?? 1),
+          };
+        });
+
+    return {
+      slug: form.slug,
+      customer: customerSchema.parse(customer),
+      items,
+      isStarterBundle,
+      ...(starterBundleType ? { starterBundleType } : {}),
+      signature,
       idempotencyKey,
     };
   }
@@ -580,6 +684,7 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
               setFormError(null);
               setBusyMessage(null);
               setLines([]);
+              setStarterBundleType(null);
             }}
           >
             Back to order form
@@ -791,42 +896,38 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
               />
             </Field>
 
-            {customer.orderedBefore !== "Yes" && (
-              <>
-                <Field
-                  id="aphraNumber"
-                  label="AHPRA number"
-                  error={errors["aphraNumber"]}
-                >
-                  <Input
-                    id="aphraNumber"
-                    value={customer.aphraNumber}
-                    onChange={(e) =>
-                      setField("aphraNumber", e.target.value)
-                    }
-                    placeholder="PHA0001234567"
-                    maxLength={32}
-                  />
-                </Field>
+            <Field
+              id="abn"
+              label="ABN"
+              error={errors["abn"]}
+              hint="11 digits"
+            >
+              <Input
+                id="abn"
+                value={customer.abn}
+                onChange={(e) => setField("abn", e.target.value)}
+                placeholder="12 345 678 901"
+                inputMode="numeric"
+                maxLength={20}
+              />
+            </Field>
 
-                <Field
-                  id="abn"
-                  label="ABN"
-                  error={errors["abn"]}
-                  hint="11 digits"
-                >
-                  <Input
-                    id="abn"
-                    value={customer.abn}
-                    onChange={(e) =>
-                      setField("abn", e.target.value)
-                    }
-                    placeholder="12 345 678 901"
-                    inputMode="numeric"
-                    maxLength={20}
-                  />
-                </Field>
-              </>
+            {customer.orderedBefore !== "Yes" && (
+              <Field
+                id="aphraNumber"
+                label="AHPRA number"
+                error={errors["aphraNumber"]}
+              >
+                <Input
+                  id="aphraNumber"
+                  value={customer.aphraNumber}
+                  onChange={(e) =>
+                    setField("aphraNumber", e.target.value)
+                  }
+                  placeholder="PHA0001234567"
+                  maxLength={32}
+                />
+              </Field>
             )}
 
             <Field id="email" label="Email address" error={errors["email"]}>
@@ -1083,26 +1184,187 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
           <div className="space-y-4">
             <div>
               <Label className="text-sm font-medium">
-                Products
+                Choose your products or Starter Bundle
               </Label>
 
               <p className="mt-1 text-sm text-muted-foreground">
-                Select the products you want to order and specify the quantity for each.
+                Select one of the fixed bundles below, or choose individual products.
               </p>
             </div>
 
-            <ProductSelector
-              products={form.products}
-              selectedProducts={lines
-                .filter((line) => line.product)
-                .map((line) => ({
-                  product: line.product!,
-                  quantity: line.quantity,
-                }))}
-              currency={form.currency}
-              onToggle={toggleProduct}
-              onQuantityChange={updateProductQuantity}
-            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(Object.entries(STARTER_BUNDLES) as [
+                StarterBundleType,
+                (typeof STARTER_BUNDLES)[StarterBundleType],
+              ][]).map(([bundleType, bundle]) => {
+                const selected = starterBundleType === bundleType;
+
+                return (
+                  <button
+                    key={bundleType}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setStarterBundleType(selected ? null : bundleType);
+
+                      if (!selected) {
+                        setLines([]);
+                      }
+                    }}
+                    className={`rounded-lg border p-4 text-left transition ${
+                      selected
+                        ? "border-primary bg-primary/5 ring-2 ring-primary"
+                        : "hover:border-primary/50"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">{bundle.name}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {bundle.schedule}
+                        </p>
+                      </div>
+
+                      <input
+                        type="radio"
+                        checked={selected}
+                        readOnly
+                        tabIndex={-1}
+                        aria-label={`Select ${bundle.name}`}
+                        className="mt-1 size-4 accent-primary"
+                      />
+                    </div>
+
+                    <p className="mt-4 text-lg font-semibold">
+                      $162.52 AUD
+                      <span className="ml-1 text-sm font-normal text-muted-foreground">
+                        ex GST
+                      </span>
+                    </p>
+
+                    <div className="mt-4 space-y-1.5 border-t pt-3 text-sm">
+                      {bundle.items.map((item) => {
+                        const product = form.products.find(
+                          (p) => p.productId === item.productId,
+                        );
+
+                        return (
+                          <div
+                            key={item.productId}
+                            className="flex items-center justify-between gap-3"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
+                                {product?.imageUrl ? (
+                                  <img
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    className="size-full object-contain"
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <span className="px-1 text-center text-[9px] text-muted-foreground">
+                                    No image
+                                  </span>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-medium leading-tight">
+                                  {product?.name ?? item.productId}
+                                </p>
+                                {product?.nicotineStrength ? (
+                                  <p className="mt-0.5 text-xs text-muted-foreground">
+                                    {product.nicotineStrength}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-medium">
+                              × {item.quantity}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
+                      39 total units · Maximum 1 order per pharmacy
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {isStarterBundle && missingBundleProducts.length > 0 && (
+              <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                This bundle cannot be ordered yet because some products are
+                missing from the product catalogue. Please contact Vapelabs.
+              </p>
+            )}
+
+            {isStarterBundle && (
+              <div className="rounded-lg border bg-muted/30 p-4">
+                <h3 className="font-semibold">Selected bundle contents</h3>
+
+                <div className="mt-3 space-y-2 text-sm">
+                  {starterBundleProducts.map(({ product, quantity }) => (
+                    <div
+                      key={product.productId}
+                      className="flex items-center justify-between gap-4"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
+                          {product.imageUrl ? (
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="size-full object-contain"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="px-1 text-center text-[9px] text-muted-foreground">
+                              No image
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium leading-tight">{product.name}</p>
+                          {product.nicotineStrength ? (
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {product.nicotineStrength}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-medium">× {quantity}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
+                  Individual product selection is disabled while a bundle is selected.
+                </p>
+              </div>
+            )}
+
+            {!isStarterBundle && (
+              <ProductSelector
+                products={form.products}
+                selectedProducts={lines
+                  .filter((line) => line.product)
+                  .map((line) => ({
+                    product: line.product!,
+                    quantity: line.quantity,
+                  }))}
+                currency={form.currency}
+                onToggle={toggleProduct}
+                onQuantityChange={updateProductQuantity}
+              />
+            )}
+
+            {errors["items"] && (
+              <p className="text-sm text-destructive">{errors["items"]}</p>
+            )}
           </div>
 
         </section>

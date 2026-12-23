@@ -1,7 +1,12 @@
+
 /**
  * Shared domain types. These mirror the contract expected from the
  * customer's own backend API (which in turn talks to Shopify).
  */
+
+export type StarterBundleType =
+  | "pharmacist-only"
+  | "prescription-only";
 
 export type OrderFormProduct = {
   productId: string;
@@ -42,6 +47,9 @@ export type OrderItem = {
 export type OrderPayload = {
   orderDate: string;
   formId: string;
+
+  isStarterBundle?: boolean;
+  starterBundleType?: StarterBundleType;
 
   pharmacistFullName: string;
   pharmacyName: string;

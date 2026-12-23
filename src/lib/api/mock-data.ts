@@ -23,7 +23,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": null,
         "barcode": "9327329017337",
         "consumerUnitsPerUom": 1,
-        "price": 10.56,
+        "price": 9.60,
         "rrpIncGst": 21.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/blu_device.png?v=1778576698"
       },
@@ -37,7 +37,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S3",
         "barcode": "9327329017313",
         "consumerUnitsPerUom": 1,
-        "price": 11.09,
+        "price": 9.90,
         "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/goldtobPodpack_18.5.png?v=1778576700"
       },
@@ -51,7 +51,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S3",
         "barcode": "9327329017238",
         "consumerUnitsPerUom": 1,
-        "price": 11.09,
+        "price": 9.90,
         "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/Mintpodpack_18.5.png?v=1778576702"
       },
@@ -65,7 +65,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S4",
         "barcode": "9327329017252",
         "consumerUnitsPerUom": 1,
-        "price": 11.09,
+        "price": 9.90,
         "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/Mintpodpack_26.5.png?v=1778576702"
       },
@@ -79,7 +79,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S3",
         "barcode": "9327329017276",
         "consumerUnitsPerUom": 1,
-        "price": 11.09,
+        "price": 9.90,
         "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/mentholpodpack_18.5.png?v=1778576703"
       },
@@ -93,7 +93,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S4",
         "barcode": "9327329017290",
         "consumerUnitsPerUom": 1,
-        "price": 11.09,
+        "price": 9.90,
         "rrpIncGst": 20.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/menthol_podpack26.5.jpg?v=1778576705"
       },
@@ -107,7 +107,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S3",
         "barcode": "9327329017245",
         "consumerUnitsPerUom": 1,
-        "price": 10.56,
+        "price": 9.60,
         "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_mint18.5.png?v=1778576705"
       },
@@ -121,7 +121,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S4",
         "barcode": "9327329017269",
         "consumerUnitsPerUom": 1,
-        "price": 10.56,
+        "price": 9.60,
         "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_mint18.5.png?v=1778576705"
       },
@@ -135,7 +135,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S3",
         "barcode": "9327329017283",
         "consumerUnitsPerUom": 1,
-        "price": 10.56,
+        "price": 9.60,
         "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_menthol18.5.png?v=1778576707"
       },
@@ -149,7 +149,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S4",
         "barcode": "9327329017306",
         "consumerUnitsPerUom": 1,
-        "price": 10.56,
+        "price": 9.60,
         "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_menthol26.5.png?v=1778576707"
       },
@@ -163,7 +163,7 @@ export const MOCK_FORMS: OrderFormConfig[] = [
         "schedule": "S3",
         "barcode": "9327329017320",
         "consumerUnitsPerUom": 1,
-        "price": 10.56,
+        "price": 9.60,
         "rrpIncGst": 19.99,
         "imageUrl": "https://cdn.shopify.com/s/files/1/0633/9359/5565/files/starter_goldtob18.5.png?v=1778576709"
       }

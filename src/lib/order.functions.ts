@@ -102,6 +102,29 @@ export const getOrderForm = createServerFn({
  * Re-price and validate an order against the authoritative
  * server-side product configuration.
  */
+const STARTER_BUNDLE_PRICE = 162.52;
+
+const STARTER_BUNDLES = {
+  "pharmacist-only": [
+    { productId: "blu-device", quantity: 6 },
+    { productId: "blu-starter-kit-mint-18-5", quantity: 5 },
+    { productId: "blu-starter-kit-menthol-18-5", quantity: 5 },
+    { productId: "blu-starter-kit-tobacco-18-5", quantity: 5 },
+    { productId: "blu-mint-pods-18-5", quantity: 8 },
+    { productId: "blu-menthol-pods-18-5", quantity: 5 },
+    { productId: "blu-tobacco-pods-18-5", quantity: 5 },
+  ],
+  "prescription-only": [
+    { productId: "blu-device", quantity: 6 },
+    { productId: "blu-starter-kit-mint-26-5", quantity: 5 },
+    { productId: "blu-starter-kit-menthol-26-5", quantity: 5 },
+    { productId: "blu-starter-kit-tobacco-18-5", quantity: 5 },
+    { productId: "blu-mint-pods-26-5", quantity: 8 },
+    { productId: "blu-menthol-pods-26-5", quantity: 5 },
+    { productId: "blu-tobacco-pods-18-5", quantity: 5 },
+  ],
+} as const;
+
 async function priceOrder(
   submission: z.infer<typeof orderSubmissionSchema>,
 ) {
@@ -111,6 +134,82 @@ async function priceOrder(
 
   if (!form) {
     throw new Error("This order form is no longer available.");
+  }
+
+  // Build a map of submitted quantities.
+  const submittedQuantities = new Map<string, number>();
+
+  for (const line of submission.items) {
+    const key = line.productId;
+    submittedQuantities.set(
+      key,
+      (submittedQuantities.get(key) ?? 0) + line.quantity,
+    );
+  }
+
+  if (submission.isStarterBundle) {
+    const bundleType = submission.starterBundleType;
+
+    if (!bundleType || !(bundleType in STARTER_BUNDLES)) {
+      throw new Error("Invalid Starter Bundle type.");
+    }
+
+    const expectedItems = STARTER_BUNDLES[bundleType];
+
+    console.log("[Starter Bundle Debug]", {
+      bundleType: submission.starterBundleType,
+      expectedItems,
+      submittedItems: submission.items.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
+        quantity: item.quantity,
+      })),
+      submittedQuantities: Object.fromEntries(submittedQuantities),
+    });
+
+    // A bundle must contain exactly the seven configured products.
+    // Reject duplicate product lines rather than combining them.
+    if (
+      submission.items.length !== expectedItems.length ||
+      submittedQuantities.size !== expectedItems.length
+    ) {
+      throw new Error("Invalid Starter Bundle contents.");
+    }
+
+    for (const expected of expectedItems) {
+      if (
+        submittedQuantities.get(expected.productId) !==
+        expected.quantity
+      ) {
+        throw new Error("Invalid Starter Bundle quantities.");
+      }
+    }
+
+    for (const line of submission.items) {
+      const expected = expectedItems.find(
+        (item) => item.productId === line.productId,
+      );
+
+      const product = form.products.find(
+        (p) =>
+          p.productId === line.productId &&
+          p.variantId === line.variantId,
+      );
+
+      if (!expected || !product) {
+        throw new Error(
+          "A Starter Bundle product or variant is unavailable.",
+        );
+      }
+
+      // All seven configured bundle products must use
+      // one consumer unit per UOM.
+      if (product.consumerUnitsPerUom !== 1) {
+        throw new Error(
+          `Unexpected UOM configuration for ${product.name}.`,
+        );
+      }
+    }
   }
 
   const items: OrderItem[] = [];
@@ -130,15 +229,15 @@ async function priceOrder(
     }
 
     const consumerQuantity = Number(line.quantity);
-    const consumerUnitsPerUom = Number(product.consumerUnitsPerUom);
+    const consumerUnitsPerUom = Number(
+      product.consumerUnitsPerUom,
+    );
 
     if (
       !Number.isInteger(consumerQuantity) ||
       consumerQuantity <= 0
     ) {
-      throw new Error(
-        `Invalid quantity for ${product.name}.`,
-      );
+      throw new Error(`Invalid quantity for ${product.name}.`);
     }
 
     if (
@@ -150,8 +249,6 @@ async function priceOrder(
       );
     }
 
-    // Payload quantity is consumer units.
-    // Convert back to inners/UOMs for pricing.
     if (consumerQuantity % consumerUnitsPerUom !== 0) {
       throw new Error(
         `${product.name} must be ordered in multiples of ${consumerUnitsPerUom} consumer units.`,
@@ -164,7 +261,9 @@ async function priceOrder(
     const unitPrice = round2(product.price);
 
     const existing = items.find(
-      (item) => item.productId === product.productId,
+      (item) =>
+        item.productId === product.productId &&
+        item.variantId === product.variantId,
     );
 
     if (existing) {
@@ -186,17 +285,33 @@ async function priceOrder(
       ...(product.description
         ? { description: product.description }
         : {}),
-      // Keep quantity as consumer units in the backend payload.
       quantity: consumerQuantity,
       unitPrice,
-      // Price is per inner/UOM.
       subtotal: round2(unitPrice * uomQuantity),
     });
   }
 
+  // Apply fixed bundle price on the server.
+  const finalItems = submission.isStarterBundle
+    ? allocateBundlePrices(items, STARTER_BUNDLE_PRICE)
+    : items;
+
   const subtotal = round2(
-    items.reduce((sum, item) => sum + item.subtotal, 0),
+    finalItems.reduce(
+      (sum, item) => sum + item.subtotal,
+      0,
+    ),
   );
+
+  if (
+    submission.isStarterBundle &&
+    Math.round(subtotal * 100) !==
+      Math.round(STARTER_BUNDLE_PRICE * 100)
+  ) {
+    throw new Error(
+      "Starter Bundle pricing calculation failed.",
+    );
+  }
 
   const gst = round2(subtotal * 0.1);
   const total = round2(subtotal + gst);
@@ -209,16 +324,100 @@ async function priceOrder(
 
     signature: submission.signature,
 
-    items,
+    items: finalItems,
     subtotal,
     gst,
     total,
     currency: form.currency ?? DEFAULT_CURRENCY,
 
     idempotencyKey: submission.idempotencyKey,
+
+    isStarterBundle: submission.isStarterBundle,
+    ...(submission.isStarterBundle && submission.starterBundleType
+      ? { starterBundleType: submission.starterBundleType }
+      : {}),
   };
 
   return payload;
+}
+
+
+function allocateBundlePrices(
+  items: OrderItem[],
+  targetPrice: number,
+): OrderItem[] {
+  const units = items.flatMap((item, itemIndex) => {
+    return Array.from({ length: item.quantity }, () => ({
+      itemIndex,
+      originalPriceCents: Math.round(item.unitPrice * 100),
+    }));
+  });
+
+  const originalTotalCents = units.reduce(
+    (sum, unit) => sum + unit.originalPriceCents,
+    0,
+  );
+
+  const targetCents = Math.round(targetPrice * 100);
+
+  if (originalTotalCents <= 0 || units.length === 0) {
+    throw new Error("Invalid Starter Bundle pricing configuration.");
+  }
+
+  const allocations = units.map((unit, index) => {
+    const exact =
+      (unit.originalPriceCents * targetCents) /
+      originalTotalCents;
+
+    return {
+      index,
+      cents: Math.floor(exact),
+      remainder: exact - Math.floor(exact),
+    };
+  });
+
+  let remainingCents =
+    targetCents -
+    allocations.reduce((sum, allocation) => sum + allocation.cents, 0);
+
+  allocations
+    .slice()
+    .sort((a, b) => b.remainder - a.remainder)
+    .slice(0, remainingCents)
+    .forEach((allocation) => {
+      allocations[allocation.index].cents += 1;
+    });
+
+  const grouped = new Map<string, OrderItem>();
+
+  units.forEach((unit, index) => {
+    const originalItem = items[unit.itemIndex];
+    const unitPrice = allocations[index].cents / 100;
+
+    const key = [
+      originalItem.productId,
+      originalItem.variantId ?? "",
+      unitPrice.toFixed(2),
+    ].join(":");
+
+    const existing = grouped.get(key);
+
+    if (existing) {
+      existing.quantity += 1;
+      existing.subtotal = round2(
+        existing.quantity * unitPrice,
+      );
+    } else {
+      grouped.set(key, {
+        ...originalItem,
+        quantity: 1,
+        unitPrice,
+        subtotal: unitPrice,
+      });
+    }
+  });
+
+  return Array.from(grouped.values());
 }
 
 /**
@@ -258,11 +457,7 @@ export const submitOrder = createServerFn({
         status: "successful" as const,
         orderReference: result.orderReference ?? null,
       };
-    } catch (err) {
-      console.error("[orders] backend submission failed", err);
-
-      throw new Error(
-        "We couldn't submit your order. Please try again shortly.",
-      );
+    } catch (error) {
+      throw error;
     }
   });
