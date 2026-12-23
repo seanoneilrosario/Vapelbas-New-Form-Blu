@@ -35,7 +35,7 @@ type StarterBundleType = "pharmacist-only" | "prescription-only";
 
 const STARTER_BUNDLES = {
   "pharmacist-only": {
-    name: "B&M Retail Customer Starter Bundle (Pharmacist Only)",
+    name: "B&M Retail Customer Starter Bundle (S3)",
     schedule: "18.5mg",
     items: [
       { productId: "blu-device", quantity: 6 },
@@ -48,7 +48,7 @@ const STARTER_BUNDLES = {
     ],
   },
   "prescription-only": {
-    name: "B&M Retail Customer Starter Bundle (Prescription Only)",
+    name: "B&M Retail Customer Starter Bundle (S4)",
     schedule: "26.5mg",
     items: [
       { productId: "blu-device", quantity: 6 },
