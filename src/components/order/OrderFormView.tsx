@@ -1287,6 +1287,25 @@ export function OrderFormView({ form }: { form: PublicOrderForm }) {
                       })}
                     </div>
 
+                    <div className="mt-4 space-y-2 border-t pt-3 text-sm">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-muted-foreground">⁠RRP $ (inc. GST):</span>
+                        <span className="font-medium tabular-nums">$857.61</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-muted-foreground">RRP $ (exc. GST):</span>
+                        <span className="font-medium tabular-nums">$812.62</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-muted-foreground">Cost $ (exc. GST):</span>
+                        <span className="font-semibold tabular-nums">$162.52</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-muted-foreground">⁠Margin % (exc. GST):</span>
+                        <span className="font-semibold tabular-nums">80%</span>
+                      </div>
+                    </div>
+
                     <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
                       39 total units · Maximum 1 order per pharmacy
                     </p>
